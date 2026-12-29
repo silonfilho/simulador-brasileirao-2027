@@ -208,12 +208,12 @@ function open() {
   document.body.classList.add('sheet-is-open');
   gameKey = '';
   enterFrom = 0;
-  // Na primeira vez, começa no primeiro jogo sem placar; depois, volta onde parou.
-  if (!opened || openedRound !== state.round) {
-    const values = roundValues();
-    const pending = order().findIndex(match => !completeScore(values[match]));
-    current = pending === -1 ? 0 : pending;
-  }
+  // Abre no jogo que a barra mostra: o próximo sem placar (indo à rodada dele, se preciso).
+  const next = nextGame();
+  if (next) {
+    if (next.round !== state.round) navigate(next.round);
+    current = next.position;
+  } else if (!opened || openedRound !== state.round) current = 0;
   opened = true;
   draw();
   if (motion()) sheet.animate([{transform: 'translateY(100%)'}, {transform: 'none'}], {duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)'});
@@ -364,6 +364,33 @@ sheet.addEventListener('input', event => {
   pair[field.dataset.side] = field.value;
   setScore(Number(field.dataset.match), pair);
 });
+// Barra do próximo jogo (no lugar do antigo botão "Simular"): mostra o primeiro jogo sem
+// placar a partir da rodada atual; tocar nela abre a aba direto nele.
+function nextGame() {
+  for (let r = state.round; r < schedule.length; r++) {
+    const values = roundValues(r);
+    const position = fixtureOrder[r].findIndex(match => !completeScore(values[match]));
+    if (position !== -1) return {round: r, position, match: fixtureOrder[r][position]};
+  }
+  return null;
+}
+function drawNextBar() {
+  const next = nextGame();
+  const values = roundValues();
+  const done = order().filter(match => completeScore(values[match])).length;
+  if (!next) {
+    $('next-label').textContent = 'Campeonato completo';
+    $('next-teams').textContent = 'Rever os jogos da ' + (state.round + 1) + 'ª rodada';
+  } else {
+    const [home, away] = schedule[next.round][next.match];
+    const name = id => clubs[id][2] ?? clubs[id][0];
+    $('next-label').textContent = (next.round + 1) + 'ª rodada · próximo jogo' +
+      (next.round === state.round ? ' · ' + done + ' de ' + order().length + ' feitos' : '');
+    $('next-teams').innerHTML = clubCrest(home, 22, 22) + '<b>' + name(home) + '</b><i>×</i><b>' + name(away) + '</b>' + clubCrest(away, 22, 22);
+  }
+  openButton.setAttribute('aria-label', next ? 'Simular o próximo jogo: ' + $('next-teams').textContent.replace('×', ' contra ') : 'Rever os jogos da rodada');
+}
+afterDraw.push(drawNextBar);
 // Mantém a aba em dia quando a tabela é redesenhada (placar, rodada, limpar tudo).
 afterDraw.push(() => {
   if (sheet.hidden) return;
@@ -371,4 +398,5 @@ afterDraw.push(() => {
   draw();
   applyHighlight();
 });
+drawNextBar();
 })();

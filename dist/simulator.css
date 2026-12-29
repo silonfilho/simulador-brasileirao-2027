@@ -226,15 +226,26 @@ tbody tr.is-moving { position: relative; z-index: 1; }
 @media (max-width: 700px) {
   .matches { display: none; }
   .sheet-open {
-    position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 20;
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 13px 20px; border: 0; border-radius: 999px;
-    background: var(--accent); color: var(--paper); font-size: 15px; font-weight: 700;
-    box-shadow: 0 6px 18px rgb(0 0 0 / 22%);
+    position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 20;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px;
+    padding: 10px 12px 10px 16px; border: 0; border-radius: 16px; text-align: left;
+    background: var(--paper); color: var(--ink);
+    box-shadow: 0 0 0 1px var(--rule), 0 8px 24px rgb(0 0 0 / 14%);
+    animation: next-in .35s cubic-bezier(.2, .8, .2, 1);
   }
-  .sheet-open svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+  html[data-tema="escuro"] .sheet-open { background: #0e0e0e; box-shadow: 0 0 0 1px var(--rule), 0 8px 24px rgb(0 0 0 / 60%); }
+  @keyframes next-in { from { opacity: 0; transform: translateY(16px); } }
+  .next-game { min-width: 0; }
+  .next-game small { display: block; overflow: hidden; color: var(--muted); font-size: 10px; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; text-overflow: ellipsis; }
+  .next-teams { display: flex; align-items: center; gap: 7px; min-width: 0; margin-top: 3px; font-size: 15px; white-space: nowrap; }
+  .next-teams b { overflow: hidden; text-overflow: ellipsis; }
+  .next-teams i { flex: none; color: var(--muted); font-style: normal; }
+  .next-teams img { flex: none; width: 22px; height: 22px; object-fit: contain; }
+  .next-go { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--band); }
+  .next-go svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .sheet-open:active { transform: scale(.98); }
   .sheet-is-open .sheet-open { display: none; }
-  main { padding-bottom: 84px; }
+  main { padding-bottom: 92px; }
   .sheet-lock, .sheet-lock body { overflow: hidden; }
   .sheet-is-open tbody th, .sheet-is-open tbody td { height: var(--compact-row, 27.5px); }
   .sheet-game { align-content: center; }
