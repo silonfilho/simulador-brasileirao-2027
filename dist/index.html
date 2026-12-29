@@ -265,7 +265,12 @@ function render() {
   drawTable();
 }
 function navigate(i) {
+  const direction = Math.sign(i - state.round);
   state.round=i;render();
+  // Troca de rodada deslizando: os jogos entram pelo lado para onde se andou.
+  if (direction && !reduceMotion.matches) $('fixtures').animate(
+    [{opacity: 0, transform: 'translateX(' + (direction * 32) + 'px)'}, {opacity: 1, transform: 'none'}],
+    {duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)'});
 }
 $('round').onclick = event => {
   const button = event.target.closest('button[data-round]');

@@ -35,8 +35,11 @@ function drawRound() {
     '<span aria-current="true">' + (round + 1) + 'ª rodada</span>' +
     '<button type="button" data-go="1" aria-label="Próxima rodada"' + (round === schedule.length - 1 ? ' disabled' : '') + '>' + arrowRight + '</button>';
 }
+let chipsRound = null;
 function drawChips() {
   const values = roundValues();
+  const turned = chipsRound !== null && chipsRound !== state.round ? Math.sign(state.round - chipsRound) : 0;
+  chipsRound = state.round;
   $('sheet-chips').innerHTML = order().map((match, position) => {
     const [home, away] = schedule[state.round][match];
     const pair = values[match];
@@ -46,6 +49,12 @@ function drawChips() {
       (position === current) + '" aria-label="' + clubs[home][0] + ' ' + score + ' ' + clubs[away][0] + '">' +
       '<img src="' + crests[home] + '" alt=""><b>' + score + '</b><img src="' + crests[away] + '" alt=""></button>';
   }).join('');
+  // Nova rodada: a faixa de jogos e o título entram deslizando.
+  if (turned && motion()) {
+    const slide = [{opacity: 0, transform: 'translateX(' + (turned * 40) + 'px)'}, {opacity: 1, transform: 'none'}];
+    $('sheet-chips').animate(slide, {duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)'});
+    $('sheet-round').querySelector('[aria-current]').animate(slide, {duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)'});
+  }
 }
 function side(id, slot, match, value) {
   return '<div class="sheet-team">' +
@@ -265,6 +274,29 @@ $('sheet-grip').addEventListener('pointerup', endDrag);
 $('sheet-grip').addEventListener('pointercancel', endDrag);
 
 // ---------- Ações ----------
+// Vibração curtinha ao tocar nos botões de placar (só nos celulares que suportam, como Android).
+const buzz = () => { try { navigator.vibrate?.(8); } catch {} };
+// Passa ao jogo vizinho; nas pontas da rodada, vai para a rodada ao lado.
+function moveGame(step) {
+  if (current + step >= 0 && current + step < order().length) { select(current + step, step); return; }
+  if (step > 0 ? state.round === schedule.length - 1 : state.round === 0) return;
+  navigate(state.round + step);
+  gameKey = '';
+  select(step > 0 ? 0 : order().length - 1, step);
+}
+// Arrastar o jogo para o lado troca de jogo, como passar páginas.
+let swipe = null;
+$('sheet-game').addEventListener('touchstart', event => {
+  const touch = event.touches[0];
+  swipe = event.touches.length === 1 ? {x: touch.clientX, y: touch.clientY} : null;
+}, {passive: true});
+$('sheet-game').addEventListener('touchend', event => {
+  if (!swipe) return;
+  const touch = event.changedTouches[0];
+  const dx = touch.clientX - swipe.x, dy = touch.clientY - swipe.y;
+  swipe = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) moveGame(dx < 0 ? 1 : -1);
+}, {passive: true});
 sheet.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button || button.disabled) return;
@@ -278,13 +310,18 @@ sheet.addEventListener('click', event => {
   } else if (button.dataset.move) {
     select(current + Number(button.dataset.move), Number(button.dataset.move));
   } else if (button.dataset.delta) {
+    buzz();
     const match = matchAt(current);
     const pair = pairOf(match).map(value => value === '' ? 0 : Number(value));
     pair[button.dataset.side] = Math.max(0, pair[button.dataset.side] + Number(button.dataset.delta));
     setScore(match, pair.map(String));
     const field = sheet.querySelector('input.sheet-goal[data-side="' + button.dataset.side + '"]');
-    if (field && motion()) field.animate([{transform: 'scale(1.18)'}, {transform: 'none'}], {duration: 220, easing: 'ease-out'});
+    if (field && motion()) field.animate(Number(button.dataset.delta) > 0 ?
+      [{transform: 'none'}, {transform: 'translateY(-5px) scale(1.22)'}, {transform: 'none'}] :
+      [{transform: 'none'}, {transform: 'translateY(4px) scale(.88)'}, {transform: 'none'}], {duration: 260, easing: 'ease-out'});
+    if (motion()) button.animate([{transform: 'scale(.82)'}, {transform: 'none'}], {duration: 200, easing: 'ease-out'});
   } else if (button.dataset.quick) {
+    buzz();
     const match = matchAt(current);
     if (button.dataset.quick === 'clear') { setScore(match, ['', '']); return; }
     setScore(match, button.dataset.quick.split('-'));

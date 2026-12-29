@@ -202,7 +202,15 @@ tbody tr.is-moving { position: relative; z-index: 1; }
 .team-name > .clinch { overflow: visible; }
 
 /* Resumo das zonas: escudos de quem está em cada zona */
-.zone-summary { display: grid; gap: 10px; padding: 12px 0 4px; }
+.zone-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; padding: 12px 0 4px; }
+.zone-summary .zone-crests { gap: 5px; }
+.zone-summary .zone-crests img { width: 24px; height: 24px; }
+.zone-summary .zone-group { align-content: start; }
+@media (max-width: 400px) {
+  .zone-summary { column-gap: 10px; }
+  .zone-summary .zone-crests { gap: 4px; }
+  .zone-summary .zone-crests img { width: 21px; height: 21px; }
+}
 .zone-group { display: grid; gap: 5px; }
 .zone-title { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
 .zone-title::before { content: ""; width: 3px; height: 11px; border-radius: 2px; background: var(--zone); }
@@ -315,7 +323,7 @@ tbody tr.is-moving { position: relative; z-index: 1; }
   }
   .sheet-is-open .legend { display: none; }
   /* Escudos das zonas também na tabela compacta: uma linha por zona */
-  .sheet-is-open .zone-summary { gap: 3px; padding-top: 8px; }
+  .sheet-is-open .zone-summary { grid-template-columns: 1fr; gap: 3px; padding-top: 8px; }
   .sheet-is-open .zone-group { grid-template-columns: 104px minmax(0, 1fr); align-items: center; gap: 4px; }
   .sheet-is-open .zone-title { font-size: 9px; letter-spacing: 0; white-space: nowrap; }
   .sheet-is-open .zone-crests { gap: 5px; min-height: 20px; flex-wrap: nowrap; }
