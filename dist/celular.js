@@ -1,5 +1,5 @@
-// Celular: botão "Simular" que abre uma aba de baixo para cima. A classificação continua
-// visível em cima enquanto se simula, com os dois clubes do jogo destacados.
+// Celular: a barra do próximo jogo abre o simulador em tela cheia, um jogo por vez, com
+// a posição dos dois clubes em cima.
 (() => {
 'use strict';
 const sheet = $('sheet'), openButton = $('sheet-open');
@@ -32,7 +32,7 @@ function drawRound() {
   const round = state.round;
   $('sheet-round').innerHTML =
     '<button type="button" data-go="-1" aria-label="Rodada anterior"' + (round === 0 ? ' disabled' : '') + '>' + arrowLeft + '</button>' +
-    '<span aria-current="true">' + (round + 1) + 'ª rodada</span>' +
+    '<span aria-current="true">' + (round + 1) + 'ª rodada</span><span class="sheet-game-count">&nbsp;· jogo ' + (current + 1) + ' de ' + order().length + '</span>' +
     '<button type="button" data-go="1" aria-label="Próxima rodada"' + (round === schedule.length - 1 ? ' disabled' : '') + '>' + arrowRight + '</button>';
 }
 let chipsRound = null;
@@ -44,10 +44,8 @@ function drawChips() {
     const [home, away] = schedule[state.round][match];
     const pair = values[match];
     const done = completeScore(pair);
-    const score = done ? pair[0] + '-' + pair[1] : pair.some(v => v !== '') ? (pair[0] || '·') + '-' + (pair[1] || '·') : 'x';
-    return '<button type="button" role="tab" class="sheet-chip' + (done ? ' is-done' : '') + '" data-pos="' + position + '" aria-selected="' +
-      (position === current) + '" aria-label="' + clubs[home][0] + ' ' + score + ' ' + clubs[away][0] + '">' +
-      '<img src="' + crests[home] + '" alt=""><b>' + score + '</b><img src="' + crests[away] + '" alt=""></button>';
+    return '<button type="button" role="tab" class="sheet-dot' + (done ? ' is-done' : '') + '" data-pos="' + position + '" aria-selected="' +
+      (position === current) + '" aria-label="' + clubs[home][0] + ' x ' + clubs[away][0] + (done ? ', ' + pair[0] + ' a ' + pair[1] : '') + '"></button>';
   }).join('');
   // Nova rodada: a faixa de jogos e o título entram deslizando.
   if (turned && motion()) {
@@ -60,7 +58,7 @@ function side(id, slot, match, value) {
   return '<div class="sheet-team">' +
     '<button type="button" class="sheet-step" data-side="' + slot + '" data-delta="1" aria-label="Mais um gol do ' + clubs[id][0] + '">+</button>' +
     '<input class="goal sheet-goal" type="text" inputmode="numeric" pattern="[0-9]+" autocomplete="off" data-match="' + match + '" data-side="' + slot +
-    '" enterkeyhint="next" value="' + value + '" aria-label="Gols do ' + clubs[id][0] + '">' +
+    '" enterkeyhint="next" placeholder="–" value="' + value + '" aria-label="Gols do ' + clubs[id][0] + '">' +
     '<button type="button" class="sheet-step" data-side="' + slot + '" data-delta="-1" aria-label="Menos um gol do ' + clubs[id][0] + '">−</button></div>';
 }
 function drawGame() {
@@ -73,13 +71,10 @@ function drawGame() {
     const club = id => '<div class="sheet-club"><img src="' + crests[id] + '" alt=""><span>' + (clubs[id][2] ?? clubs[id][0]) + '</span></div>';
     $('sheet-game').innerHTML =
       '<p class="sheet-date">' + shortDate(dates[state.round][match].datetime) + '</p>' +
-      '<div class="sheet-match">' +
-      '<button type="button" class="sheet-nav" data-move="-1" aria-label="Jogo anterior"' + (current === 0 ? ' disabled' : '') + '>' + arrowLeft + '</button>' +
-      club(home) + side(home, 0, match, pair[0]) + '<span class="sheet-x" aria-hidden="true">–</span>' + side(away, 1, match, pair[1]) + club(away) +
-      '<button type="button" class="sheet-nav" data-move="1" aria-label="Próximo jogo"' + (current === order().length - 1 ? ' disabled' : '') + '>' + arrowRight + '</button>' +
-      '</div>';
-    if (motion()) $('sheet-game').querySelector('.sheet-match').animate(
-      [{opacity: 0, transform: 'translateX(' + (enterFrom * 24) + 'px)'}, {opacity: 1, transform: 'none'}], {duration: 260, easing: 'ease-out'});
+      '<div class="sheet-clubs">' + club(home) + '<span class="sheet-x" aria-hidden="true">×</span>' + club(away) + '</div>' +
+      '<div class="sheet-match">' + side(home, 0, match, pair[0]) + '<span class="sheet-x" aria-hidden="true">×</span>' + side(away, 1, match, pair[1]) + '</div>';
+    if (motion() && enterFrom) $('sheet-game').animate(
+      [{opacity: 0, transform: 'translateX(' + (enterFrom * 36) + 'px)'}, {opacity: 1, transform: 'none'}], {duration: 260, easing: 'ease-out'});
   } else {
     // Mesmo jogo: só atualiza os números, sem tirar o foco de quem está digitando.
     $('sheet-game').querySelectorAll('input.sheet-goal').forEach(field => {
@@ -91,55 +86,36 @@ function drawGame() {
     '<button type="button" class="sheet-clear" data-quick="clear" aria-label="Limpar este jogo"' + (pair.some(v => v !== '') ? '' : ' disabled') + '>' +
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg></button>' +
     ['1-0', '0-0', '0-1'].map(score => '<button type="button" data-quick="' + score + '"' +
-      (done && pair.join('-') === score ? ' aria-pressed="true"' : '') + '>' + score + '</button>').join('') +
-    '<span class="sheet-count">' + (current + 1) + '/' + order().length + '</span>';
+      (done && pair.join('-') === score ? ' aria-pressed="true"' : '') + '>' + score + '</button>').join('') + '<span></span>';
 }
-// Classificação compacta enquanto a aba está aberta: só os clubes do jogo, cada um com
-// quem está logo acima e logo abaixo. Quem entra no recorte aparece com animação.
-let shownRows = new Set();
-// Enquanto simula: dois cartões lado a lado ("duelo"), um para cada clube do jogo, com o
-// clube, quem está logo acima e quem está logo abaixo na classificação.
-function compactTable() {
-  const duel = $('duel');
-  if (sheet.hidden) {
-    duel.innerHTML = '';
-    shownRows = new Set();
-    return;
-  }
-  const rows = [...$('table').querySelectorAll('tr[data-id]')];
-  const teams = schedule[state.round][matchAt(current)].map(String);
-  const nextShown = new Set();
-  const lastPos = new Map([...duel.querySelectorAll('.duel-row.is-team')].map(row => [row.dataset.key, row.dataset.pos]));
-  duel.innerHTML = teams.map((team, slot) => {
-    const index = rows.findIndex(row => row.dataset.id === team);
-    const start = Math.max(0, Math.min(rows.length - 3, index - 1));
-    const lines = rows.slice(start, start + 3).map((row, k) => {
-      const id = row.dataset.id, pos = start + k + 1;
-      const key = slot + ':' + id;
-      nextShown.add(key);
-      const name = row.querySelector('.team-name > span').textContent;
-      const points = row.children[2].textContent;
-      const zoneColor = row.querySelector('.pos').style.getPropertyValue('--zone');
-      return '<li class="duel-row' + (id === team ? ' is-team' : '') + '" data-key="' + key + '" data-pos="' + pos + '" style="--zone:' + zoneColor + '">' +
-        '<span class="duel-pos">' + pos + '</span>' + clubCrest(Number(id), 18, 18) +
-        '<span class="duel-name">' + name + '</span><b class="duel-pts">' + points + '</b></li>';
-    }).join('');
-    return '<section class="duel-card" aria-label="' + clubs[team][0] + ' na classificação">' +
-      '<h3 class="duel-head">' + (slot ? 'Visitante' : 'Mandante') + '</h3><ol>' + lines + '</ol></section>';
-  }).join('<span class="duel-x" aria-hidden="true">×</span>');
-  if (motion() && shownRows.size) {
-    duel.querySelectorAll('.duel-row').forEach(row => {
-      if (!shownRows.has(row.dataset.key)) {
-        row.animate([{opacity: 0, transform: 'translateY(-6px)'}, {opacity: 1, transform: 'none'}], {duration: 380, easing: 'ease-out'});
-      }
-      const before = lastPos.get(row.dataset.key);
-      if (row.classList.contains('is-team') && before && before !== row.dataset.pos) {
-        const up = Number(row.dataset.pos) < Number(before);
-        row.querySelector('.duel-pos').animate([{color: up ? 'var(--accent)' : 'var(--drop)', transform: 'scale(1.35)'}, {transform: 'none'}], {duration: 650, easing: 'ease-out'});
-      }
+// Em cima do jogo: só as duas linhas da classificação dos clubes do jogo, na ordem em que
+// estão. Quando a posição de um deles muda, o número pisca (verde se subiu, vermelho se caiu).
+let lastPositions = new Map();
+function miniTable() {
+  if (sheet.hidden) { lastPositions = new Map(); return; }
+  const rows = standings();
+  const teams = schedule[state.round][matchAt(current)];
+  const found = teams.map(id => rows.findIndex(row => row.id === id)).sort((a, b) => a - b);
+  const line = index => {
+    const row = rows[index];
+    return '<tr data-id="' + row.id + '" style="--zone:var(--' + zone(index + 1)[1] + ')"><td class="mini-pos">' + (index + 1) + '</td>' +
+      '<td class="mini-club"><span>' + clubCrest(row.id, 20, 20) + (clubs[row.id][2] ?? clubs[row.id][0]) + '</span></td>' +
+      '<td class="mini-pts">' + row.p + '</td><td>' + row.j + '</td><td>' + row.v + '</td><td>' + (row.sg > 0n ? '+' : '') + row.sg + '</td></tr>';
+  };
+  const key = teams.join('-');
+  const before = lastPositions.get(key);
+  $('sheet-mini').innerHTML = '<thead><tr><th></th><th>Classificação</th><th>P</th><th>J</th><th>V</th><th>SG</th></tr></thead><tbody>' +
+    line(found[0]) + (found[1] - found[0] > 1 ? '<tr class="mini-gap" aria-hidden="true"><td colspan="6">· · ·</td></tr>' : '') + line(found[1]) + '</tbody>';
+  const now = new Map(teams.map(id => [id, rows.findIndex(row => row.id === id) + 1]));
+  if (before && motion()) {
+    $('sheet-mini').querySelectorAll('tbody tr[data-id]').forEach(tr => {
+      const id = Number(tr.dataset.id), was = before.get(id), is = now.get(id);
+      if (!was || was === is) return;
+      tr.querySelector('.mini-pos').animate([{color: is < was ? 'var(--accent)' : 'var(--drop)', transform: 'scale(1.4)'}, {transform: 'none'}], {duration: 650, easing: 'ease-out'});
+      tr.animate([{transform: 'translateY(' + (is < was ? 14 : -14) + 'px)', opacity: .4}, {transform: 'none', opacity: 1}], {duration: 320, easing: 'ease-out'});
     });
   }
-  shownRows = nextShown;
+  lastPositions = new Map([[key, now]]);
 }
 let enterFrom = 0;
 function draw() {
@@ -147,43 +123,8 @@ function draw() {
   drawRound();
   drawChips();
   drawGame();
-  compactTable();
-  fit();
+  miniTable();
 }
-// Encaixa tudo na tela: a aba começa logo abaixo dos escudos das zonas e vai até o fim
-// da tela, sem rolagem. Se faltar espaço, as linhas da classificação ficam mais baixas.
-const root = document.documentElement;
-function fit() {
-  if (sheet.hidden) {
-    sheet.style.top = '';
-    sheet.classList.remove('is-roomy');
-    root.style.removeProperty('--compact-row');
-    root.classList.remove('sheet-lock');
-    return;
-  }
-  root.classList.add('sheet-lock');
-  window.scrollTo(0, 0);
-  sheet.style.top = '';
-  sheet.classList.remove('is-roomy');
-  const natural = sheet.offsetHeight;
-  const contentBottom = () => $('zone-summary').getBoundingClientRect().bottom + 8;
-  const setRow = row => root.style.setProperty('--compact-row', row + 'px');
-  setRow(27);
-  const extra = window.innerHeight - natural - contentBottom();
-  if (extra > 0) {
-    // Sobra espaço: as linhas da classificação crescem (até um limite) para preencher.
-    setRow(Math.min(46, 27 + Math.floor(extra / 3)));
-  } else {
-    for (const row of [24, 21, 19]) {
-      setRow(row);
-      if (contentBottom() + natural <= window.innerHeight) break;
-    }
-  }
-  sheet.style.top = Math.min(contentBottom(), window.innerHeight - natural) + 'px';
-  // Ainda sobrando espaço na aba: versão maior do jogo, com os blocos espaçados por igual.
-  sheet.classList.toggle('is-roomy', sheet.offsetHeight - natural > 70);
-}
-addEventListener('resize', () => { if (!sheet.hidden) fit(); });
 // Destaca os clubes do jogo na classificação, sem mexer na rolagem da página.
 function markTable() {
   const [home, away] = schedule[state.round][matchAt(current)];
@@ -196,8 +137,6 @@ function select(position, direction = 0) {
   enterFrom = direction;
   draw();
   markTable();
-  const chip = $('sheet-chips').querySelector('[data-pos="' + current + '"]');
-  chip?.scrollIntoView({block: 'nearest', inline: 'center', behavior: motion() ? 'smooth' : 'auto'});
 }
 
 // ---------- Abrir e fechar ----------
@@ -215,11 +154,11 @@ function open() {
     current = next.position;
   } else if (!opened || openedRound !== state.round) current = 0;
   opened = true;
+  document.documentElement.classList.add('sheet-lock');
   draw();
   if (motion()) sheet.animate([{transform: 'translateY(100%)'}, {transform: 'none'}], {duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)'});
   requestAnimationFrame(() => {
     markTable();
-    $('sheet-chips').querySelector('[data-pos="' + current + '"]')?.scrollIntoView({block: 'nearest', inline: 'center'});
   });
   $('sheet-close').focus();
 }
@@ -237,8 +176,8 @@ function close() {
     document.body.classList.remove('sheet-is-open');
     highlighted = [];
     applyHighlight();
-    compactTable();
-    fit();
+    miniTable();
+    document.documentElement.classList.remove('sheet-lock');
     openButton.focus();
   };
   if (!motion()) { finish(); return; }
@@ -246,32 +185,10 @@ function close() {
   sheet.animate([{transform: from}, {transform: 'translateY(100%)'}], {duration: 240, easing: 'ease-in'}).onfinish = finish;
 }
 openButton.onclick = open;
-$('sheet-close').onclick = event => { if (event.detail === 0) close(); };
+$('sheet-close').onclick = close;
 document.addEventListener('keydown', event => { if (event.key === 'Escape' && !sheet.hidden) close(); });
 mobile.addEventListener('change', () => { if (!mobile.matches) close(); });
 
-// Arrastar a alça para baixo fecha a aba.
-let dragStart = null;
-$('sheet-grip').addEventListener('pointerdown', event => {
-  dragStart = {y: event.clientY, moved: 0};
-  $('sheet-grip').setPointerCapture(event.pointerId);
-});
-$('sheet-grip').addEventListener('pointermove', event => {
-  if (!dragStart) return;
-  dragStart.moved = Math.max(0, event.clientY - dragStart.y);
-  sheet.style.transform = 'translateY(' + dragStart.moved + 'px)';
-});
-const endDrag = () => {
-  if (!dragStart) return;
-  const {moved} = dragStart;
-  dragStart = null;
-  // Um toque na alça (sem arrastar) ou um arrasto longo fecha a aba.
-  if (moved > 70 || moved < 4) { close(); return; }
-  if (moved > 0 && motion()) sheet.animate([{transform: sheet.style.transform}, {transform: 'none'}], {duration: 180, easing: 'ease-out'});
-  sheet.style.transform = '';
-};
-$('sheet-grip').addEventListener('pointerup', endDrag);
-$('sheet-grip').addEventListener('pointercancel', endDrag);
 
 // ---------- Ações ----------
 // Vibração curtinha ao tocar nos botões de placar (só nos celulares que suportam, como Android).

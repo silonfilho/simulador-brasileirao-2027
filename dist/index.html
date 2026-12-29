@@ -27,7 +27,6 @@
       <tbody id="table"></tbody>
     </table>
   </div>
-  <div class="duel" id="duel"></div>
   <div class="legend" id="legend"></div>
   <div class="zone-summary" id="zone-summary" aria-label="Clubes em cada zona"></div>
 </section>
@@ -44,12 +43,19 @@
   <span class="next-game"><small id="next-label"></small><span class="next-teams" id="next-teams"></span></span>
   <span class="next-go" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 10 8 5.5 12.5 10"/></svg></span>
 </button>
-<section class="sheet" id="sheet" aria-label="Simular jogos da rodada" hidden>
-  <div class="sheet-grip" id="sheet-grip"><button type="button" id="sheet-close" aria-label="Fechar simulador"><span></span></button></div>
-  <nav class="sheet-round" id="sheet-round" aria-label="Selecionar rodada"></nav>
-  <div class="sheet-chips" id="sheet-chips" role="tablist" aria-label="Jogos da rodada"></div>
+<section class="sheet" id="sheet" aria-label="Simular jogos" hidden>
+  <header class="sheet-head">
+    <span></span>
+    <nav class="sheet-round" id="sheet-round" aria-label="Selecionar rodada"></nav>
+    <button type="button" id="sheet-close" aria-label="Fechar simulador">×</button>
+  </header>
+  <div class="sheet-dots" id="sheet-chips" role="tablist" aria-label="Jogos da rodada"></div>
+  <table class="sheet-mini" id="sheet-mini" aria-label="Posição dos dois clubes na classificação"></table>
   <div class="sheet-game" id="sheet-game"></div>
-  <div class="sheet-quick" id="sheet-quick"></div>
+  <div>
+    <div class="sheet-quick" id="sheet-quick"></div>
+    <p class="sheet-hint">arraste para o lado para trocar de jogo</p>
+  </div>
 </section>
 <dialog id="share-dialog" aria-labelledby="share-title">
   <form method="dialog">
